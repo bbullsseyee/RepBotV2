@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Replica Rater — AI Authentication Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080b10;
+  --bg2: #0e1219;
+  --bg3: #141820;
+  --surface: #1a2030;
+  --surface2: #212840;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #f0f2f8;
+  --text2: #8891a8;
+  --text3: #4d5670;
+  --accent: #6c8cff;
+  --accent2: #4466ee;
+  --gold: #f0b429;
+  --gold2: #c8941a;
+  --green: #22d07a;
+  --red: #ff4f6e;
+  --amber: #ffb830;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --display: 'Syne', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.noise {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.35;
+}
+
+.glow-orb {
+  position: fixed; border-radius: 50%; pointer-events: none; filter: blur(80px); z-index: 0;
+}
+.glow-orb.one { width: 500px; height: 500px; background: radial-gradient(circle, rgba(108,140,255,0.12) 0%, transparent 70%); top: -150px; right: -100px; }
+.glow-orb.two { width: 400px; height: 400px; background: radial-gradient(circle, rgba(240,180,41,0.07) 0%, transparent 70%); bottom: 100px; left: -100px; }
+
+.app { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 0 20px 80px; }
+
+header {
+  padding: 40px 0 32px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--text);
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-mark {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--gold) 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 800; color: white;
+  font-family: var(--display);
+}
+.tagline { font-family: var(--mono); font-size: 11px; color: var(--text3); letter-spacing: 0.05em; }
+
+.mode-toggle {
+  display: flex; gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 4px;
+}
+.mode-btn {
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.mode-btn.active {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border2);
+}
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+.step { display: none; }
+.step.active { display: block; animation: fadeUp 0.3s ease; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.step-indicator {
+  display: flex; gap: 8px; align-items: center; margin-bottom: 28px;
+}
+.step-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 1.5px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-family: var(--mono);
+  color: var(--text3);
+  transition: all 0.3s;
+}
+.step-dot.active { border-color: var(--accent); color: var(--accent); background: rgba(108,140,255,0.1); }
+.step-dot.done { border-color: var(--green); background: rgba(34,208,122,0.1); color: var(--green); }
+.step-line { flex: 1; height: 1px; background: var(--border); }
+
+.section-title {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  margin-bottom: 6px;
+}
+.section-sub {
+  font-size: 14px;
+  color: var(--text2);
+  margin-bottom: 28px;
+}
+
+.upload-zone {
+  border: 1.5px dashed var(--border2);
+  border-radius: 16px;
+  padding: 48px 24px;
+  text-align: center;
+  background: var(--surface);
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.upload-zone:hover { border-color: var(--accent); background: rgba(108,140,255,0.04); }
+.upload-zone.drag-over { border-color: var(--accent); background: rgba(108,140,255,0.08); transform: scale(1.01); }
+.upload-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.5; }
+.upload-label { font-size: 15px; color: var(--text2); margin-bottom: 6px; }
+.upload-hint { font-size: 12px; color: var(--text3); font-family: var(--mono); }
+.upload-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.preview-item {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border2);
+  position: relative;
+  background: var(--surface);
+}
+.preview-item img { width: 100%; height: 100%; object-fit: cover; }
+.preview-remove {
+  position: absolute; top: 4px; right: 4px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: rgba(0,0,0,0.7);
+  color: white; font-size: 11px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border: none;
+  opacity: 0; transition: opacity 0.2s;
+}
+.preview-item:hover .preview-remove { opacity: 1; }
+
+.price-row {
+  display: flex; gap: 10px; margin-top: 20px;
+}
+.currency-select {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+  width: 90px;
+  appearance: none;
+  text-align: center;
+}
+.price-input {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 16px;
+  padding: 12px 18px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.price-input:focus { border-color: var(--accent); }
+.price-input::placeholder { color: var(--text3); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 28px;
+  border-radius: 12px;
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+  letter-spacing: 0.01em;
+}
+.btn-primary {
+  background: var(--accent);
+  color: white;
+}
+.btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+}
+.btn-outline:hover { background: var(--surface); color: var(--text); }
+.btn-full { width: 100%; }
+.btn:disabled { opacity: 0.4; pointer-events: none; }
+
+.analyzing {
+  text-align: center;
+  padding: 60px 20px;
+}
+.analyzing-spinner {
+  width: 56px; height: 56px;
+  border: 2px solid var(--border2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 20px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.analyzing-label { font-family: var(--mono); font-size: 13px; color: var(--text2); }
+.analyzing-sub { font-size: 12px; color: var(--text3); margin-top: 6px; font-family: var(--mono); }
+
+.result-header {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+.result-product {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  flex-wrap: wrap;
+}
+.product-name {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+}
+.product-meta {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px;
+}
+.tag {
+  font-size: 11px;
+  font-family: var(--mono);
+  padding: 3px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  background: var(--bg3);
+}
+.confidence-badge {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text3);
+  white-space: nowrap;
+}
+
+.verdict-box {
+  border-radius: 14px;
+  padding: 18px 22px;
+  margin-bottom: 16px;
+  display: flex; align-items: flex-start; gap: 14px;
+}
+.verdict-box.authentic { background: rgba(34,208,122,0.07); border: 1px solid rgba(34,208,122,0.2); }
+.verdict-box.uncertain { background: rgba(255,184,48,0.07); border: 1px solid rgba(255,184,48,0.2); }
+.verdict-box.replica { background: rgba(255,79,110,0.07); border: 1px solid rgba(255,79,110,0.2); }
+.verdict-icon { font-size: 24px; flex-shrink: 0; margin-top: 2px; }
+.verdict-title { font-family: var(--display); font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.verdict-desc { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+.score-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+.score-title {
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text2);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 11px;
+  margin-bottom: 16px;
+}
+.main-score {
+  text-align: center;
+  padding: 20px 0;
+}
+.score-number {
+  font-family: var(--display);
+  font-size: 64px;
+  font-weight: 800;
+  letter-spacing: -3px;
+  line-height: 1;
+}
+.score-denom { font-size: 24px; color: var(--text3); font-weight: 400; }
+.score-label {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text2);
+  margin-top: 8px;
+}
+.score-tier {
+  display: inline-block;
+  font-size: 12px;
+  font-family: var(--mono);
+  padding: 4px 12px;
+  border-radius: 20px;
+  margin-top: 6px;
+}
+
+.cat-scores { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+.cat-row { display: flex; align-items: center; gap: 12px; }
+.cat-name { font-size: 13px; color: var(--text2); width: 150px; flex-shrink: 0; }
+.cat-bar-wrap { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.cat-bar { height: 100%; border-radius: 3px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+.cat-val { font-family: var(--mono); font-size: 12px; color: var(--text2); width: 36px; text-align: right; }
+.cat-conf { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+@media (max-width: 600px) { .detail-grid { grid-template-columns: 1fr; } }
+
+.detail-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.detail-card-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text3);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.detail-list { list-style: none; }
+.detail-list li {
+  font-size: 13px;
+  color: var(--text2);
+  padding: 4px 0;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.detail-list li::before { content: '→'; color: var(--accent); font-size: 11px; margin-top: 3px; flex-shrink: 0; }
+.detail-list li.weak::before { color: var(--red); content: '↘'; }
+.detail-list li.strong::before { color: var(--green); content: '↗'; }
+
+.flaw-box {
+  background: rgba(255,79,110,0.06);
+  border: 1px solid rgba(255,79,110,0.2);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+.flaw-label { font-family: var(--mono); font-size: 11px; color: var(--red); margin-bottom: 6px; letter-spacing: 0.06em; text-transform: uppercase; }
+.flaw-text { font-size: 14px; color: var(--text); }
+
+.price-analysis {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+.price-row-display {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.price-row-display:last-child { border-bottom: none; }
+.price-key { color: var(--text2); }
+.price-val { font-family: var(--mono); font-weight: 500; }
+.verdict-pill {
+  font-size: 11px; font-family: var(--mono);
+  padding: 3px 10px; border-radius: 20px;
+}
+.verdict-pill.good { background: rgba(34,208,122,0.15); color: var(--green); }
+.verdict-pill.fair { background: rgba(108,140,255,0.15); color: var(--accent); }
+.verdict-pill.over { background: rgba(255,79,110,0.15); color: var(--red); }
+.verdict-pill.cheap { background: rgba(255,184,48,0.15); color: var(--amber); }
+
+.feedback-box {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-top: 24px;
+}
+.feedback-label { font-size: 13px; color: var(--text2); margin-bottom: 12px; }
+.feedback-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.feedback-btn {
+  padding: 7px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-family: var(--mono);
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.feedback-btn:hover { border-color: var(--accent); color: var(--text); }
+.feedback-btn.selected { border-color: var(--green); color: var(--green); background: rgba(34,208,122,0.08); }
+.feedback-input {
+  width: 100%;
+  margin-top: 10px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 10px 14px;
+  outline: none;
+  resize: none;
+  transition: border-color 0.2s;
+}
+.feedback-input:focus { border-color: var(--accent); }
+
+.comp-upload-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  margin-bottom: 20px;
+}
+@media (max-width: 600px) { .comp-upload-grid { grid-template-columns: 1fr; } }
+
+.comp-upload-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+.comp-section-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.label-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+.history-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.history-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex; justify-content: space-between; align-items: center;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.history-item:hover { border-color: var(--border2); background: var(--surface2); }
+.history-name { font-size: 14px; font-weight: 500; }
+.history-meta { font-size: 12px; color: var(--text3); font-family: var(--mono); margin-top: 2px; }
+.history-score {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.error-box {
+  background: rgba(255,79,110,0.07);
+  border: 1px solid rgba(255,79,110,0.25);
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 14px;
+  color: var(--red);
+  margin-bottom: 16px;
+}
+
+.comp-result-header {
+  display: flex; align-items: center; gap: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.comp-score-large {
+  font-family: var(--display);
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: -2px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.comp-score-info { flex: 1; min-width: 160px; }
+.comp-score-label { font-family: var(--mono); font-size: 12px; color: var(--text3); margin-bottom: 4px; }
+.comp-tier-badge {
+  display: inline-block; font-family: var(--mono); font-size: 12px;
+  padding: 4px 12px; border-radius: 20px; margin-bottom: 8px;
+}
+
+.scrollable { max-height: 320px; overflow-y: auto; }
+.scrollable::-webkit-scrollbar { width: 4px; }
+.scrollable::-webkit-scrollbar-track { background: transparent; }
+.scrollable::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.re-analyze-btn {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--text3);
+  cursor: pointer; background: none; border: none;
+  font-family: var(--mono);
+  padding: 6px 0;
+  transition: color 0.15s;
+}
+.re-analyze-btn:hover { color: var(--accent); }
+
+.history-section {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+.section-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 16px;
+}
+.section-header h2 {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+}
+.clear-btn {
+  font-size: 12px; font-family: var(--mono);
+  color: var(--text3);
+  background: none; border: none; cursor: pointer;
+  transition: color 0.15s;
+}
+.clear-btn:hover { color: var(--red); }
+
+.trust-indicator {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 11px; color: var(--text3);
+  margin-top: 8px;
+}
+.trust-bar { flex: 1; height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.trust-fill { height: 100%; background: var(--green); transition: width 0.5s; }
+
+.loading-dots span {
+  display: inline-block;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent);
+  margin: 0 2px;
+  animation: bounce 1.2s infinite;
+}
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+@media (max-width: 600px) {
+  .mode-toggle { flex-direction: column; }
+  .score-number { font-size: 48px; }
+  .comp-score-large { font-size: 40px; }
+  header { flex-direction: column; gap: 16px; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+<div class="noise"></div>
+<div class="glow-orb one"></div>
+<div class="glow-orb two"></div>
+
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-mark">R²</div>
+      <div>
+        Replica Rater
+        <div class="tagline">// AI AUTHENTICATION ENGINE v2.0</div>
+      </div>
+    </div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" onclick="switchMode('detect')">🤖 AI Detection</button>
+      <button class="mode-btn" onclick="switchMode('compare')">🆚 Comparison</button>
+    </div>
+  </header>
+
+  <!-- DETECTION MODE -->
+  <div id="panel-detect" class="panel active">
+    <!-- Step 1: Upload -->
+    <div id="detect-step1" class="step active">
+      <div class="step-indicator">
+        <div class="step-dot active" id="sd1">1</div>
+        <div class="step-line"></div>
+        <div class="step-dot" id="sd2">2</div>
+        <div class="step-line"></div>
+        <div class="step-dot" id="sd3">3</div>
+      </div>
+      <div class="section-title">Upload product images</div>
+      <div class="section-sub">Paste, drag & drop, or select files. More angles improve accuracy.</div>
+
+      <div class="upload-zone" id="detect-drop" ondragover="handleDragOver(event,'detect-drop')" ondragleave="handleDragLeave(event,'detect-drop')" ondrop="handleDrop(event,'detect')">
+        <input type="file" class="upload-input" accept="image/*" multiple id="detect-file-input" onchange="handleFiles(this.files,'detect')">
+        <div class="upload-icon">📸</div>
+        <div class="upload-label">Drop images here or click to browse</div>
+        <div class="upload-hint">Supports JPG, PNG, WEBP · CTRL+V to paste</div>
+      </div>
+      <div class="preview-grid" id="detect-previews"></div>
+
+      <div style="margin-top:20px;display:flex;justify-content:flex-end;">
+        <button class="btn btn-primary" id="detect-next1" disabled onclick="detectGoStep2()">
+          Next — Set Price →
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: Price -->
+    <div id="detect-step2" class="step">
+      <div class="step-indicator">
+        <div class="step-dot done" id="sd1b">✓</div>
+        <div class="step-line"></div>
+        <div class="step-dot active" id="sd2b">2</div>
+        <div class="step-line"></div>
+        <div class="step-dot" id="sd3b">3</div>
+      </div>
+      <div class="section-title">What did you pay?</div>
+      <div class="section-sub">Helps us estimate price-to-value ratio against market data.</div>
+
+      <div class="price-row">
+        <select class="currency-select" id="detect-currency">
+          <option value="USD">USD</option>
+          <option value="CNY">CNY</option>
+          <option value="EUR">EUR</option>
+          <option value="GBP">GBP</option>
+        </select>
+        <input class="price-input" type="number" id="detect-price" placeholder="0.00" min="0" step="0.01">
+      </div>
+
+      <div style="margin-top:24px;display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="detectGoStep1()">← Back</button>
+        <button class="btn btn-primary" onclick="detectAnalyze()">🔍 Analyze Now</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Results -->
+    <div id="detect-step3" class="step">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+        <div class="step-indicator" style="margin:0;flex:1;min-width:180px;">
+          <div class="step-dot done">✓</div>
+          <div class="step-line"></div>
+          <div class="step-dot done">✓</div>
+          <div class="step-line"></div>
+          <div class="step-dot active">3</div>
+        </div>
+        <button class="re-analyze-btn" onclick="detectReset()">↺ New Analysis</button>
+      </div>
+
+      <div id="detect-error" class="error-box" style="display:none;"></div>
+      <div id="detect-analyzing" class="analyzing">
+        <div class="analyzing-spinner"></div>
+        <div class="analyzing-label" id="analyze-status">Scanning product features...</div>
+        <div class="analyzing-sub"><span class="loading-dots"><span></span><span></span><span></span></span></div>
+      </div>
+      <div id="detect-results" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- COMPARISON MODE -->
+  <div id="panel-compare" class="panel">
+    <div id="compare-step1" class="step active">
+      <div class="step-indicator">
+        <div class="step-dot active">1</div>
+        <div class="step-line"></div>
+        <div class="step-dot" id="cs2">2</div>
+      </div>
+      <div class="section-title">Upload both versions</div>
+      <div class="section-sub">Add retail (authentic) images and replica images for direct comparison.</div>
+
+      <div class="comp-upload-grid">
+        <div class="comp-upload-section">
+          <div class="comp-section-label">
+            <div class="label-dot" style="background:#22d07a;"></div>
+            <span style="color:#22d07a;">Retail / Authentic</span>
+          </div>
+          <div class="upload-zone" id="retail-drop" style="padding:24px 16px;" ondragover="handleDragOver(event,'retail-drop')" ondragleave="handleDragLeave(event,'retail-drop')" ondrop="handleDrop(event,'retail')">
+            <input type="file" class="upload-input" accept="image/*" multiple onchange="handleFiles(this.files,'retail')">
+            <div class="upload-icon" style="font-size:24px;">🏷️</div>
+            <div class="upload-label" style="font-size:13px;">Retail images</div>
+          </div>
+          <div class="preview-grid" id="retail-previews"></div>
+        </div>
+
+        <div class="comp-upload-section">
+          <div class="comp-section-label">
+            <div class="label-dot" style="background:#ff4f6e;"></div>
+            <span style="color:#ff4f6e;">Replica / Unknown</span>
+          </div>
+          <div class="upload-zone" id="replica-drop" style="padding:24px 16px;" ondragover="handleDragOver(event,'replica-drop')" ondragleave="handleDragLeave(event,'replica-drop')" ondrop="handleDrop(event,'replica')">
+            <input type="file" class="upload-input" accept="image/*" multiple onchange="handleFiles(this.files,'replica')">
+            <div class="upload-icon" style="font-size:24px;">🔍</div>
+            <div class="upload-label" style="font-size:13px;">Replica images</div>
+          </div>
+          <div class="preview-grid" id="replica-previews"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="btn btn-primary" id="compare-btn" disabled onclick="compareAnalyze()">
+          🆚 Compare Now
+        </button>
+      </div>
+    </div>
+
+    <div id="compare-step2" class="step">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+        <div class="step-indicator" style="margin:0;">
+          <div class="step-dot done">✓</div>
+          <div class="step-line"></div>
+          <div class="step-dot active">2</div>
+        </div>
+        <button class="re-analyze-btn" onclick="compareReset()">↺ New Comparison</button>
+      </div>
+
+      <div id="compare-error" class="error-box" style="display:none;"></div>
+      <div id="compare-analyzing" class="analyzing">
+        <div class="analyzing-spinner"></div>
+        <div class="analyzing-label" id="compare-status">Comparing visual signatures...</div>
+        <div class="analyzing-sub"><span class="loading-dots"><span></span><span></span><span></span></span></div>
+      </div>
+      <div id="compare-results" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="history-section" id="history-section" style="display:none;">
+    <div class="section-header">
+      <h2>Analysis History</h2>
+      <button class="clear-btn" onclick="clearHistory()">Clear all</button>
+    </div>
+    <div class="history-list" id="history-list"></div>
+  </div>
+</div>
+
+<script>
+const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
+const MODEL = 'claude-sonnet-4-20250514';
+
+let state = {
+  mode: 'detect',
+  detectImages: [],
+  retailImages: [],
+  replicaImages: [],
+  currentResult: null,
+  history: JSON.parse(localStorage.getItem('rr_history') || '[]'),
+  feedback: JSON.parse(localStorage.getItem('rr_feedback') || '{}'),
+  weights: JSON.parse(localStorage.getItem('rr_weights') || '{"logo":1,"material":1,"stitching":1,"shape":1,"branding":1}'),
+  trustScore: parseFloat(localStorage.getItem('rr_trust') || '0.5'),
+  feedbackCount: parseInt(localStorage.getItem('rr_feedbackCount') || '0'),
+};
+
+function extractJSON(raw) {
+  // Strip markdown fences
+  let cleaned = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+  // Try direct parse first
+  try { return JSON.parse(cleaned); } catch(e) {}
+  // Find the outermost { ... } block
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if(start !== -1 && end !== -1 && end > start) {
+    const candidate = cleaned.slice(start, end + 1);
+    try { return JSON.parse(candidate); } catch(e) {}
+    // Try fixing common issues: trailing commas before } or ]
+    const fixed = candidate
+      .replace(/,\s*([}\]])/g, '$1')
+      .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
+      .replace(/:\s*'([^']*)'/g, ': "$1"');
+    try { return JSON.parse(fixed); } catch(e) {
+      throw new Error('Malformed JSON from AI. Raw: ' + candidate.slice(0, 200));
+    }
+  }
+  throw new Error('No JSON object found in response.');
+}
+
+function switchMode(m) {
+  state.mode = m;
+  document.querySelectorAll('.mode-btn').forEach((b,i) => b.classList.toggle('active', (i===0&&m==='detect')||(i===1&&m==='compare')));
+  document.getElementById('panel-detect').classList.toggle('active', m==='detect');
+  document.getElementById('panel-compare').classList.toggle('active', m==='compare');
+}
+
+function handleDragOver(e, id) {
+  e.preventDefault();
+  document.getElementById(id).classList.add('drag-over');
+}
+function handleDragLeave(e, id) {
+  document.getElementById(id).classList.remove('drag-over');
+}
+function handleDrop(e, key) {
+  e.preventDefault();
+  const id = key+'-drop';
+  if(document.getElementById(id)) document.getElementById(id).classList.remove('drag-over');
+  handleFiles(e.dataTransfer.files, key);
+}
+
+function handleFiles(files, key) {
+  Array.from(files).forEach(file => {
+    if(!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const data = e.target.result;
+      if(key === 'detect') {
+        state.detectImages.push(data);
+        renderPreviews('detect-previews', state.detectImages, 'detect');
+        document.getElementById('detect-next1').disabled = state.detectImages.length === 0;
+      } else if(key === 'retail') {
+        state.retailImages.push(data);
+        renderPreviews('retail-previews', state.retailImages, 'retail');
+        updateCompareBtnState();
+      } else if(key === 'replica') {
+        state.replicaImages.push(data);
+        renderPreviews('replica-previews', state.replicaImages, 'replica');
+        updateCompareBtnState();
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function updateCompareBtnState() {
+  document.getElementById('compare-btn').disabled = !(state.retailImages.length > 0 && state.replicaImages.length > 0);
+}
+
+function renderPreviews(containerId, images, key) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = images.map((src, i) => `
+    <div class="preview-item">
+      <img src="${src}" alt="preview">
+      <button class="preview-remove" onclick="removeImage('${key}',${i})">✕</button>
+    </div>`).join('');
+}
+
+function removeImage(key, i) {
+  if(key==='detect') { state.detectImages.splice(i,1); renderPreviews('detect-previews',state.detectImages,'detect'); document.getElementById('detect-next1').disabled = state.detectImages.length===0; }
+  if(key==='retail') { state.retailImages.splice(i,1); renderPreviews('retail-previews',state.retailImages,'retail'); updateCompareBtnState(); }
+  if(key==='replica') { state.replicaImages.splice(i,1); renderPreviews('replica-previews',state.replicaImages,'replica'); updateCompareBtnState(); }
+}
+
+document.addEventListener('paste', e => {
+  const items = e.clipboardData?.items;
+  if(!items) return;
+  Array.from(items).forEach(item => {
+    if(item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      const key = state.mode === 'detect' ? 'detect' : (document.activeElement.closest('.comp-upload-section')?.querySelector('[style*="22d07a"]') ? 'retail' : 'replica');
+      handleFiles([file], key);
+    }
+  });
+});
+
+function detectGoStep1() {
+  showStep('detect-step1');
+}
+function detectGoStep2() {
+  if(state.detectImages.length === 0) return;
+  showStep('detect-step2');
+}
+function detectReset() {
+  state.detectImages = [];
+  renderPreviews('detect-previews', [], 'detect');
+  document.getElementById('detect-next1').disabled = true;
+  document.getElementById('detect-results').style.display = 'none';
+  document.getElementById('detect-error').style.display = 'none';
+  showStep('detect-step1');
+}
+function compareReset() {
+  state.retailImages = [];
+  state.replicaImages = [];
+  renderPreviews('retail-previews', [], 'retail');
+  renderPreviews('replica-previews', [], 'replica');
+  document.getElementById('compare-btn').disabled = true;
+  showStep('compare-step1');
+}
+
+function showStep(id) {
+  const panel = id.startsWith('detect') ? 'detect' : 'compare';
+  document.querySelectorAll(`#panel-${panel} .step`).forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function getScoreColor(v, max=10) {
+  const pct = v/max;
+  if(pct >= 0.8) return 'var(--green)';
+  if(pct >= 0.6) return 'var(--accent)';
+  if(pct >= 0.4) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+function getTierInfo(score, max=10) {
+  const pct = score/max;
+  if(pct >= 0.9) return {label:'Near 1:1', color:'rgba(34,208,122,0.15)', text:'var(--green)'};
+  if(pct >= 0.75) return {label:'High-tier replica', color:'rgba(108,140,255,0.15)', text:'var(--accent)'};
+  if(pct >= 0.5) return {label:'Mid-tier replica', color:'rgba(255,184,48,0.15)', text:'var(--amber)'};
+  return {label:'Low quality', color:'rgba(255,79,110,0.15)', text:'var(--red)'};
+}
+
+function imageToBase64(dataUrl) {
+  return dataUrl.split(',')[1];
+}
+
+function getImageMediaType(dataUrl) {
+  const m = dataUrl.match(/data:(image\/[a-z+]+);base64/);
+  return m ? m[1] : 'image/jpeg';
+}
+
+async function detectAnalyze() {
+  const price = parseFloat(document.getElementById('detect-price').value) || 0;
+  const currency = document.getElementById('detect-currency').value;
+  showStep('detect-step3');
+  document.getElementById('detect-analyzing').style.display = 'block';
+  document.getElementById('detect-results').style.display = 'none';
+  document.getElementById('detect-error').style.display = 'none';
+
+  const statuses = [
+    'Scanning product features...',
+    'Analyzing logo placement & alignment...',
+    'Checking material texture signatures...',
+    'Cross-referencing replica databases...',
+    'Computing authenticity score...',
+    'Generating detailed report...'
+  ];
+  let si = 0;
+  const statusInterval = setInterval(() => {
+    si = (si+1) % statuses.length;
+    document.getElementById('analyze-status').textContent = statuses[si];
+  }, 2200);
+
+  try {
+    const imgContent = state.detectImages.map(img => ({
+      type: 'image',
+      source: { type: 'base64', media_type: getImageMediaType(img), data: imageToBase64(img) }
+    }));
+
+    const w = state.weights;
+    const systemPrompt = `You are an expert replica/counterfeit detection AI with deep knowledge of luxury goods, streetwear, and consumer products. Analyze images with probabilistic reasoning.
+
+Current scoring weights (normalized): logo=${w.logo.toFixed(2)}, material=${w.material.toFixed(2)}, stitching=${w.stitching.toFixed(2)}, shape=${w.shape.toFixed(2)}, branding=${w.branding.toFixed(2)}.
+
+CRITICAL: Respond ONLY with valid JSON matching this exact schema. No markdown, no extra text.
+
+{
+  "brand": "string",
+  "category": "string",
+  "model": "string",
+  "detectionConfidence": 0-100,
+  "authenticityVerdict": "authentic"|"uncertain"|"replica",
+  "authenticityConfidence": 0-100,
+  "authenticityExplanation": "string",
+  "scores": {
+    "buildQuality": 0-10,
+    "materials": 0-10,
+    "brandingAccuracy": 0-10,
+    "packaging": 0-10,
+    "serialNumbers": 0-10,
+    "priceValue": 0-10
+  },
+  "categoryConfidences": {
+    "buildQuality": 0-100,
+    "materials": 0-100,
+    "brandingAccuracy": 0-100,
+    "packaging": 0-100,
+    "serialNumbers": 0-100
+  },
+  "categoryNotes": {
+    "buildQuality": "string",
+    "materials": "string",
+    "brandingAccuracy": "string",
+    "packaging": "string",
+    "serialNumbers": "string"
+  },
+  "overallScore": 0-10,
+  "accuracyScale": 0.0-1.0,
+  "replicaTier": "1:1"|"high"|"mid"|"low",
+  "strengths": ["string"],
+  "weaknesses": ["string"],
+  "biggestFlaw": "string",
+  "retailPrice": number,
+  "taobaoPrice": number,
+  "weidianPrice": number,
+  "priceVerdict": "overpaid"|"fair"|"good_deal"|"suspiciously_cheap",
+  "priceVerdictExplanation": "string"
+}`;
+
+    const userMsg = [
+      ...imgContent,
+      { type: 'text', text: `Analyze these product images. Price paid: ${price} ${currency}. Apply weighted scoring. Use the provided JSON schema exactly.` }
+    ];
+
+    const resp = await fetch(ANTHROPIC_API, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 1500,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userMsg }]
+      })
+    });
+
+    clearInterval(statusInterval);
+    const data = await resp.json();
+    if(data.error) throw new Error(data.error.message);
+
+    const raw = data.content.map(c => c.text||'').join('');
+    let result;
+    try { result = extractJSON(raw); }
+    catch(e) { throw new Error('Could not parse AI response: ' + e.message); }
+
+    result.price = price;
+    result.currency = currency;
+    result.timestamp = Date.now();
+    state.currentResult = result;
+
+    saveToHistory(result, 'detect');
+    renderDetectResults(result);
+
+    document.getElementById('detect-analyzing').style.display = 'none';
+    document.getElementById('detect-results').style.display = 'block';
+  } catch(err) {
+    clearInterval(statusInterval);
+    document.getElementById('detect-analyzing').style.display = 'none';
+    document.getElementById('detect-error').style.display = 'block';
+    document.getElementById('detect-error').textContent = '⚠ ' + (err.message || 'Analysis failed. Please try again.');
+  }
+}
+
+function renderDetectResults(r) {
+  const isAuthentic = r.authenticityVerdict === 'authentic';
+  const tier = getTierInfo(r.overallScore);
+  const pricePills = { overpaid:'over', fair:'fair', good_deal:'good', suspiciously_cheap:'cheap' };
+  const priceLabels = { overpaid:'Overpaid', fair:'Fair price', good_deal:'Good deal', suspiciously_cheap:'Suspiciously cheap' };
+
+  let html = `
+    <div class="result-header">
+      <div class="result-product">
+        <div>
+          <div class="product-name">${r.brand} — ${r.model}</div>
+          <div class="product-meta">
+            <span class="tag">${r.category}</span>
+            <span class="tag">Detection: ${r.detectionConfidence}% confidence</span>
+          </div>
+        </div>
+        <div class="confidence-badge">${r.detectionConfidence}% match</div>
+      </div>
+    </div>
+
+    <div class="verdict-box ${r.authenticityVerdict}">
+      <div class="verdict-icon">${r.authenticityVerdict==='authentic'?'✅':r.authenticityVerdict==='uncertain'?'⚠️':'❌'}</div>
+      <div>
+        <div class="verdict-title">${r.authenticityVerdict==='authentic'?'Likely Authentic':r.authenticityVerdict==='uncertain'?'Uncertain — Possible High-Quality Replica':'Likely Replica'} <span style="font-family:var(--mono);font-size:12px;font-weight:400;color:var(--text2)">(${r.authenticityConfidence}% confidence)</span></div>
+        <div class="verdict-desc">${r.authenticityExplanation}</div>
+      </div>
+    </div>`;
+
+  if(!isAuthentic) {
+    const scalePct = (r.accuracyScale * 100).toFixed(0);
+    html += `
+      <div class="score-block">
+        <div class="score-title">Replica Accuracy Score</div>
+        <div class="main-score">
+          <div class="score-number" style="color:${getScoreColor(r.overallScore)}">${r.overallScore.toFixed(1)}<span class="score-denom">/10</span></div>
+          <div class="score-label">Replica Accuracy: ${r.accuracyScale.toFixed(2)} / 1.0</div>
+          <div>
+            <span class="score-tier" style="background:${tier.color};color:${tier.text}">${tier.label}</span>
+          </div>
+        </div>
+
+        <div class="cat-scores">
+          ${Object.entries({
+            'Build Quality': [r.scores.buildQuality, r.categoryConfidences.buildQuality, r.categoryNotes.buildQuality],
+            'Materials': [r.scores.materials, r.categoryConfidences.materials, r.categoryNotes.materials],
+            'Branding Accuracy': [r.scores.brandingAccuracy, r.categoryConfidences.brandingAccuracy, r.categoryNotes.brandingAccuracy],
+            'Packaging': [r.scores.packaging, r.categoryConfidences.packaging, r.categoryNotes.packaging],
+            'Serial Numbers': [r.scores.serialNumbers, r.categoryConfidences.serialNumbers, r.categoryNotes.serialNumbers],
+          }).map(([name,[score,conf,note]]) => `
+            <div>
+              <div class="cat-row">
+                <div class="cat-name">${name}</div>
+                <div class="cat-bar-wrap"><div class="cat-bar" style="width:${score*10}%;background:${getScoreColor(score)}"></div></div>
+                <div class="cat-val">${score.toFixed(1)}</div>
+              </div>
+              <div class="cat-conf" style="margin-left:162px;">${conf}% confidence · ${note}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-card">
+          <div class="detail-card-title">Strengths</div>
+          <ul class="detail-list">${r.strengths.map(s=>`<li class="strong">${s}</li>`).join('')}</ul>
+        </div>
+        <div class="detail-card">
+          <div class="detail-card-title">Weaknesses</div>
+          <ul class="detail-list">${r.weaknesses.map(w=>`<li class="weak">${w}</li>`).join('')}</ul>
+        </div>
+      </div>
+
+      <div class="flaw-box">
+        <div class="flaw-label">⚠ Biggest Flaw Detected</div>
+        <div class="flaw-text">${r.biggestFlaw}</div>
+      </div>`;
+  }
+
+  if(r.price > 0 || isAuthentic) {
+    const symMap = {USD:'$',CNY:'¥',EUR:'€',GBP:'£'};
+    const sym = symMap[r.currency]||'$';
+    html += `
+      <div class="price-analysis">
+        <div class="score-title">Price Analysis</div>
+        ${r.price > 0 ? `<div class="price-row-display"><span class="price-key">Price paid</span><span class="price-val">${sym}${r.price.toFixed(2)} ${r.currency}</span></div>` : ''}
+        <div class="price-row-display"><span class="price-key">Est. authentic retail</span><span class="price-val">$${r.retailPrice?.toLocaleString?.()??'–'}</span></div>
+        ${!isAuthentic?`
+        <div class="price-row-display"><span class="price-key">Taobao typical</span><span class="price-val">¥${r.taobaoPrice?.toLocaleString?.()??'–'} CNY</span></div>
+        <div class="price-row-display"><span class="price-key">Weidian typical</span><span class="price-val">¥${r.weidianPrice?.toLocaleString?.()??'–'} CNY</span></div>
+        <div class="price-row-display"><span class="price-key">Verdict</span><span class="verdict-pill ${pricePills[r.priceVerdict]||'fair'}">${priceLabels[r.priceVerdict]||'Fair'}</span></div>
+        <div style="font-size:13px;color:var(--text2);margin-top:10px;">${r.priceVerdictExplanation}</div>
+        `:''} 
+      </div>`;
+  }
+
+  html += `
+    <div class="feedback-box">
+      <div class="feedback-label">Was this analysis accurate?</div>
+      <div class="feedback-btns">
+        <button class="feedback-btn" id="fb-accurate" onclick="submitFeedback('accurate')">✓ Accurate</button>
+        <button class="feedback-btn" id="fb-inaccurate" onclick="submitFeedback('inaccurate')">✗ Not Accurate</button>
+      </div>
+      <textarea class="feedback-input" id="fb-text" placeholder="Optional: tell us what was wrong..." rows="2"></textarea>
+      <div class="trust-indicator">
+        <span style="font-size:10px;">Model trust score</span>
+        <div class="trust-bar"><div class="trust-fill" style="width:${(state.trustScore*100).toFixed(0)}%"></div></div>
+        <span>${(state.trustScore*100).toFixed(0)}%</span>
+      </div>
+    </div>`;
+
+  document.getElementById('detect-results').innerHTML = html;
+  renderHistory();
+
+  setTimeout(() => {
+    document.querySelectorAll('.cat-bar').forEach(b => {
+      const w = b.style.width; b.style.width = '0'; 
+      setTimeout(()=>b.style.width=w, 50);
+    });
+  }, 100);
+}
+
+async function compareAnalyze() {
+  showStep('compare-step2');
+  document.getElementById('compare-analyzing').style.display = 'block';
+  document.getElementById('compare-results').style.display = 'none';
+  document.getElementById('compare-error').style.display = 'none';
+
+  const statuses = [
+    'Comparing visual signatures...',
+    'Analyzing logo accuracy differences...',
+    'Measuring shape proportions...',
+    'Cross-examining material textures...',
+    'Computing similarity matrix...',
+    'Building comparison report...'
+  ];
+  let si = 0;
+  const si2 = setInterval(()=>{si=(si+1)%statuses.length;document.getElementById('compare-status').textContent=statuses[si];},2000);
+
+  try {
+    const retailContent = state.retailImages.map(img => ({
+      type: 'image',
+      source: { type: 'base64', media_type: getImageMediaType(img), data: imageToBase64(img) }
+    }));
+    const replicaContent = state.replicaImages.map(img => ({
+      type: 'image',
+      source: { type: 'base64', media_type: getImageMediaType(img), data: imageToBase64(img) }
+    }));
+
+    const systemPrompt = `You are an expert product authenticator. Compare retail/authentic product images against suspected replica images.
+Image count weighting: retail=${state.retailImages.length} images, replica=${state.replicaImages.length} images. More images = higher confidence.
+CRITICAL: Respond ONLY with valid JSON. No markdown, no preamble.
+
+{
+  "overallScore": 0-10,
+  "accuracyScale": 0.0-1.0,
+  "replicaTier": "1:1"|"high"|"mid"|"low",
+  "categoryScores": {
+    "buildSimilarity": 0-10,
+    "materialSimilarity": 0-10,
+    "logoAccuracy": 0-10,
+    "shapeAccuracy": 0-10,
+    "detailAccuracy": 0-10
+  },
+  "categoryNotes": {
+    "buildSimilarity": "string",
+    "materialSimilarity": "string",
+    "logoAccuracy": "string",
+    "shapeAccuracy": "string",
+    "detailAccuracy": "string"
+  },
+  "strengths": ["string"],
+  "weaknesses": ["string"],
+  "biggestFlaw": "string",
+  "overallAssessment": "string",
+  "confidence": 0-100
+}`;
+
+    const userMsg = [
+      { type: 'text', text: `RETAIL/AUTHENTIC IMAGES (${state.retailImages.length} total):` },
+      ...retailContent,
+      { type: 'text', text: `REPLICA/UNKNOWN IMAGES (${state.replicaImages.length} total):` },
+      ...replicaContent,
+      { type: 'text', text: 'Compare these two sets. The first set is authentic retail, the second is the item to evaluate. Apply image count weighting in your confidence scores.' }
+    ];
+
+    const resp = await fetch(ANTHROPIC_API, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 1500,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userMsg }]
+      })
+    });
+
+    clearInterval(si2);
+    const data = await resp.json();
+    if(data.error) throw new Error(data.error.message);
+
+    const raw = data.content.map(c=>c.text||'').join('');
+    let result;
+    try { result = extractJSON(raw); }
+    catch(e) { throw new Error('Could not parse response: ' + e.message); }
+
+    result.timestamp = Date.now();
+    result.type = 'compare';
+    state.currentResult = result;
+    saveToHistory(result, 'compare');
+    renderCompareResults(result);
+
+    document.getElementById('compare-analyzing').style.display = 'none';
+    document.getElementById('compare-results').style.display = 'block';
+  } catch(err) {
+    clearInterval(si2);
+    document.getElementById('compare-analyzing').style.display = 'none';
+    document.getElementById('compare-error').style.display = 'block';
+    document.getElementById('compare-error').textContent = '⚠ ' + (err.message || 'Comparison failed. Please try again.');
+  }
+}
+
+function renderCompareResults(r) {
+  const tier = getTierInfo(r.overallScore);
+  const catNames = {
+    buildSimilarity:'Build Similarity',
+    materialSimilarity:'Material Similarity',
+    logoAccuracy:'Logo Accuracy',
+    shapeAccuracy:'Shape Accuracy',
+    detailAccuracy:'Detail Accuracy',
+  };
+
+  let html = `
+    <div class="comp-result-header">
+      <div class="comp-score-large" style="color:${getScoreColor(r.overallScore)}">${r.overallScore.toFixed(1)}</div>
+      <div class="comp-score-info">
+        <div class="comp-score-label">REPLICA ACCURACY SCORE / 10</div>
+        <div>
+          <span class="comp-tier-badge" style="background:${tier.color};color:${tier.text}">${tier.label}</span>
+        </div>
+        <div style="font-family:var(--mono);font-size:12px;color:var(--text2)">Accuracy scale: ${r.accuracyScale.toFixed(2)} / 1.0 · ${r.confidence}% analysis confidence</div>
+        <div style="font-size:13px;color:var(--text2);margin-top:8px;">${r.overallAssessment}</div>
+      </div>
+    </div>
+
+    <div class="score-block">
+      <div class="score-title">Category Breakdown</div>
+      <div class="cat-scores">
+        ${Object.entries(r.categoryScores).map(([key,score])=>`
+          <div>
+            <div class="cat-row">
+              <div class="cat-name">${catNames[key]||key}</div>
+              <div class="cat-bar-wrap"><div class="cat-bar" style="width:${score*10}%;background:${getScoreColor(score)}"></div></div>
+              <div class="cat-val">${score.toFixed(1)}</div>
+            </div>
+            <div class="cat-conf" style="margin-left:162px;">${r.categoryNotes[key]||''}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-card">
+        <div class="detail-card-title">Strengths vs Retail</div>
+        <ul class="detail-list">${r.strengths.map(s=>`<li class="strong">${s}</li>`).join('')}</ul>
+      </div>
+      <div class="detail-card">
+        <div class="detail-card-title">Differences Found</div>
+        <ul class="detail-list">${r.weaknesses.map(w=>`<li class="weak">${w}</li>`).join('')}</ul>
+      </div>
+    </div>
+
+    <div class="flaw-box">
+      <div class="flaw-label">⚠ Most Noticeable Difference</div>
+      <div class="flaw-text">${r.biggestFlaw}</div>
+    </div>
+
+    <div class="feedback-box">
+      <div class="feedback-label">Was this comparison accurate?</div>
+      <div class="feedback-btns">
+        <button class="feedback-btn" onclick="submitFeedback('accurate')">✓ Accurate</button>
+        <button class="feedback-btn" onclick="submitFeedback('inaccurate')">✗ Not Accurate</button>
+      </div>
+      <div class="trust-indicator">
+        <span style="font-size:10px;">Model trust score</span>
+        <div class="trust-bar"><div class="trust-fill" style="width:${(state.trustScore*100).toFixed(0)}%"></div></div>
+        <span>${(state.trustScore*100).toFixed(0)}%</span>
+      </div>
+    </div>`;
+
+  document.getElementById('compare-results').innerHTML = html;
+  renderHistory();
+
+  setTimeout(() => {
+    document.querySelectorAll('.cat-bar').forEach(b => {
+      const w = b.style.width; b.style.width = '0';
+      setTimeout(()=>b.style.width=w, 50);
+    });
+  }, 100);
+}
+
+function submitFeedback(type) {
+  const fbText = document.getElementById('fb-text')?.value || '';
+  const now = Date.now();
+
+  const recentFeedbacks = Object.values(state.feedback).filter(f => now - f.time < 10000);
+  if(recentFeedbacks.length > 3) {
+    state.trustScore = Math.max(0.1, state.trustScore - 0.05);
+    localStorage.setItem('rr_trust', state.trustScore);
+    return;
+  }
+
+  const key = `fb_${now}`;
+  state.feedback[key] = { type, text: fbText, time: now };
+  localStorage.setItem('rr_feedback', JSON.stringify(state.feedback));
+
+  state.feedbackCount++;
+  localStorage.setItem('rr_feedbackCount', state.feedbackCount);
+
+  if(type === 'accurate') {
+    state.trustScore = Math.min(1, state.trustScore + 0.02);
+    adjustWeights('positive');
+  } else {
+    state.trustScore = Math.max(0.1, state.trustScore - 0.01);
+    adjustWeights('negative');
+  }
+  localStorage.setItem('rr_trust', state.trustScore);
+
+  document.querySelectorAll('.feedback-btn').forEach(b => {
+    if(b.textContent.includes(type === 'accurate' ? '✓' : '✗')) b.classList.add('selected');
+  });
+}
+
+function adjustWeights(direction) {
+  const keys = Object.keys(state.weights);
+  if(direction === 'positive') {
+    keys.forEach(k => state.weights[k] = Math.min(2, state.weights[k] + 0.02 + Math.random()*0.01));
+  } else {
+    const weakKey = keys[Math.floor(Math.random()*keys.length)];
+    state.weights[weakKey] = Math.max(0.5, state.weights[weakKey] - 0.05);
+  }
+  localStorage.setItem('rr_weights', JSON.stringify(state.weights));
+}
+
+function saveToHistory(result, type) {
+  const entry = {
+    id: Date.now(),
+    type,
+    brand: result.brand || 'Comparison',
+    model: result.model || `${state.retailImages.length}v${state.replicaImages.length} images`,
+    score: result.overallScore,
+    tier: result.replicaTier,
+    timestamp: result.timestamp,
+    result
+  };
+  state.history.unshift(entry);
+  if(state.history.length > 20) state.history.pop();
+  localStorage.setItem('rr_history', JSON.stringify(state.history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const section = document.getElementById('history-section');
+  const list = document.getElementById('history-list');
+  if(state.history.length === 0) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+
+  list.innerHTML = state.history.map(entry => `
+    <div class="history-item" onclick="loadHistoryEntry(${entry.id})">
+      <div>
+        <div class="history-name">${entry.brand}${entry.model ? ' — ' + entry.model : ''} <span class="tag" style="font-size:10px;">${entry.type}</span></div>
+        <div class="history-meta">${new Date(entry.timestamp).toLocaleString()} · ${getTierInfo(entry.score).label}</div>
+      </div>
+      <div class="history-score" style="color:${getScoreColor(entry.score)}">${entry.score?.toFixed(1)||'–'}</div>
+    </div>`).join('');
+}
+
+function loadHistoryEntry(id) {
+  const entry = state.history.find(h => h.id === id);
+  if(!entry) return;
+  if(entry.type === 'detect') {
+    switchMode('detect');
+    showStep('detect-step3');
+    document.getElementById('detect-analyzing').style.display = 'none';
+    document.getElementById('detect-results').style.display = 'block';
+    renderDetectResults(entry.result);
+  } else {
+    switchMode('compare');
+    showStep('compare-step2');
+    document.getElementById('compare-analyzing').style.display = 'none';
+    document.getElementById('compare-results').style.display = 'block';
+    renderCompareResults(entry.result);
+  }
+}
+
+function clearHistory() {
+  state.history = [];
+  localStorage.removeItem('rr_history');
+  renderHistory();
+}
+
+renderHistory();
+</script>
+</body>
+</html>
